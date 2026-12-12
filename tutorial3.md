@@ -17,7 +17,7 @@ frontend/
 ├── prd-1212/
 │   └── index.html             ← 原表单（12/12 PRD 收集）
 └── ideas/
-    ├── index.html             ← 新表单（12/13 Web App 想法）
+    ├── index.html             ← 新表单（12/13 Web App / 小程序想法）
     └── config.js              ← 新表单的问题配置
 ```
 
@@ -137,7 +137,7 @@ frontend/ideas/config.js
   maxLength: 60,
   placeholder: '写具体一点，例如：我自己、养猫的同学',
   card: true,
-  cardLabel: '👥 给',
+  cardLabel: '👥 用户',
   exportLabel: '给谁用'
 }
 ```
@@ -154,7 +154,7 @@ frontend/ideas/config.js
 | `placeholder` | 输入框提示 |
 | `card` | 是否显示在大屏卡片上 |
 | `cardTitle` | 作为大屏卡片的主标题（字号更大） |
-| `cardLabel` | 卡片上的小标签，例如 `👥 给` |
+| `cardLabel` | 卡片上的小标签，例如 `👥 用户` |
 | `exportLabel` | 导出 Markdown 时的字段名 |
 
 ### 4.2 加一道新问题
@@ -227,7 +227,7 @@ frontend
 ### 6.1 部署后验收
 
 - [ ] 打开 `/`，自动跳到 `/ideas/`
-- [ ] `/ideas/` 显示「明天，你想做一个什么 Web App？」表单
+- [ ] `/ideas/` 显示「你想做一个什么 Web App / 小程序？」表单
 - [ ] 直接打开 `/ideas/#display`，状态显示「实时更新中」
 - [ ] `/ideas/#admin` 输入 `1234` 后能看到管理面板
 - [ ] 提交一条测试数据，大屏 3 秒内出现

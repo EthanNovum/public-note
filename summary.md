@@ -21,7 +21,7 @@ Netlify（静态托管）
    └─ frontend/
         ├─ index.html          → 跳转到 /ideas/
         ├─ prd-1212/           → 原表单（12/12 PRD 收集）
-        └─ ideas/              → 新表单（12/13 Web App 想法）
+        └─ ideas/              → 新表单（12/13 Web App / 小程序想法）
              ├─ #submit       学生提交
              ├─ #display      大屏便签墙（每 3 秒轮询）
              └─ #admin        管理页（导出 / 清空）
@@ -754,7 +754,7 @@ window.SUPABASE_CONFIG = {
 ```js
 window.FORM_CONFIG = {
   id: 'ideas-1213',
-  title: '明天，你想做一个什么 Web App？',
+  title: '你想做一个什么 Web App / 小程序？',
   subtitle: '北京 AI 营 · Day 2 · 想法收集',
   intro: '不用想得很完整。先写下你最想做的一个小产品，以及你是怎么发现这个需求的。',
   adminPassword: '1234',
@@ -772,7 +772,7 @@ window.FORM_CONFIG = {
     },
     {
       key: 'idea',
-      label: '你想做一个什么 Web App？先给它起个名字，再用一句话说明它是做什么的。',
+      label: '想做一个什么 Web App / 小程序？先给它起个名字，再用一句话说明它是做什么的。',
       type: 'textarea',
       required: true,
       maxLength: 120,
@@ -790,7 +790,7 @@ window.FORM_CONFIG = {
       maxLength: 60,
       placeholder: '写具体一点，例如：我自己、养猫的同学、经常出差的家长',
       card: true,
-      cardLabel: '👥 给',
+      cardLabel: '👥 用户',
       exportLabel: '给谁用'
     },
     {
@@ -807,7 +807,7 @@ window.FORM_CONFIG = {
     }
   ],
 
-  export: { title: 'Web App 想法收集' }
+  export: { title: 'Web App / 小程序想法收集' }
 };
 ```
 
