@@ -392,8 +392,6 @@ function route() {
   });
   if (hash === '#display') startPolling();
 }
-window.addEventListener('hashchange', route);
-route();
 
 // ============================================================
 //  Toast（全局）
@@ -571,6 +569,12 @@ async function clearAllData() {
   document.getElementById('preview-box').style.display = 'none';
   showToast('✅ 已清空所有数据', 'success');
 }
+
+// ============================================================
+//  启动路由 — 放在脚本末尾，确保 pollingStarted 等变量已初始化
+// ============================================================
+window.addEventListener('hashchange', route);
+route();
 </script>
 </body>
 </html>

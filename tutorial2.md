@@ -1013,6 +1013,22 @@ grant select, insert on public.user_stories to anon;
 
 轮询间隔是 3 秒，正常最多等 3–5 秒。
 
+**如果状态一直停在“连接中…”，一个都不显示：**
+
+旧版 `index.html` 在 `pollingStarted` 初始化之前就调用了 `route()`。直接打开 `/#display` 时，`startPolling()` 会抛：
+
+```
+ReferenceError: Cannot access 'pollingStarted' before initialization
+```
+
+轮询不会启动，状态就永远停在“连接中…”。
+
+最新代码已经把 `route()` 的启动调用移到脚本末尾。处理方式：
+
+1. 确认部署的是最新 `frontend/index.html`。
+2. 查看线上源码末尾是否有 `route();`，并且它在 `let pollingStarted` 声明之后。
+3. 重新部署后，用无痕窗口直接打开 `/#display` 测试。
+
 ### 13.6 大屏页显示“连接失败，重试中…”
 
 - 网络断开或代理拦截了 `*.supabase.co`。
