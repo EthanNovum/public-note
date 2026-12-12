@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课堂 PRD 收集 — 北京 AI 营</title>
+<style>
+  :root {
+    --bg: #FAFAFA;
+    --text: #1F2937;
+    --text-soft: #6B7280;
+    --primary: #2563EB;
+    --primary-hover: #1D4ED8;
+    --success: #10B981;
+    --error: #EF4444;
+    --border: #D1D5DB;
+    --dark-bg: #1E1E2E;
+    --dark-header: #16162A;
+    --sticky-1: #FFF9C4;
+    --sticky-2: #FFCCBC;
+    --sticky-3: #C5E1A5;
+    --sticky-4: #B2EBF2;
+    --sticky-text: #2C2C3E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ======== 页面路由 ======== */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ======== Toast ======== */
+  .toast {
+    position: fixed;
+    left: 50%; bottom: 32px;
+    transform: translateX(-50%) translateY(20px);
+    padding: 12px 24px;
+    border-radius: 10px;
+    color: #FFF;
+    font-size: 15px;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity .3s, transform .3s;
+    z-index: 999;
+    max-width: 90%;
+    text-align: center;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--success); }
+  .toast.error   { background: var(--error); }
+
+  /* ======================================================
+     PAGE: 学生提交页 (#submit)
+  ====================================================== */
+  #page-submit {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  #page-submit header {
+    background: #FFF;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 16px 20px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  #page-submit header h1 { font-size: 18px; font-weight: 700; }
+  #page-submit header p  { font-size: 13px; color: var(--text-soft); margin-top: 2px; }
+
+  #page-submit main {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 24px 20px 80px;
+  }
+  .intro {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+  .intro p { font-size: 15px; }
+  .intro .format {
+    display: block;
+    margin-top: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .field { margin-bottom: 18px; }
+  label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+  label .req  { color: var(--error); margin-left: 2px; }
+  label .hint { font-size: 12px; font-weight: 400; color: var(--text-soft); }
+  input, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 16px;
+    font-family: inherit;
+    background: #FFF;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  input.invalid, textarea.invalid { border-color: var(--error); }
+  textarea { min-height: 72px; resize: vertical; }
+  button.submit {
+    width: 100%; height: 48px;
+    background: var(--primary); color: #FFF;
+    border: none; border-radius: 8px;
+    font-size: 17px; font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+  }
+  button.submit:hover   { background: var(--primary-hover); }
+  button.submit:active  { transform: scale(.98); }
+  button.submit:disabled { background: #93C5FD; cursor: not-allowed; }
+
+  /* ======================================================
+     PAGE: 大屏展示页 (#display)
+  ====================================================== */
+  #page-display {
+    background: var(--dark-bg);
+    color: #E8E8F0;
+    min-height: 100vh;
+  }
+  #page-display header {
+    background: var(--dark-header);
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .header-left h1 { font-size: 22px; font-weight: 700; }
+  .header-left p  { font-size: 13px; color: #9999BB; margin-top: 2px; }
+  .count-badge {
+    background: rgba(255,255,255,.1);
+    color: #E8E8F0;
+    font-size: 15px; font-weight: 600;
+    padding: 6px 16px; border-radius: 20px;
+  }
+  .wall {
+    padding: 32px;
+    display: flex; flex-wrap: wrap; gap: 20px;
+    align-items: flex-start;
+  }
+  .card {
+    width: 240px; min-height: 180px;
+    padding: 18px 16px 14px;
+    border-radius: 4px 12px 12px 4px;
+    box-shadow: 3px 3px 12px rgba(0,0,0,.25), inset 0 0 0 1px rgba(0,0,0,.06);
+    display: flex; flex-direction: column; gap: 10px;
+    color: var(--sticky-text);
+    animation: flyIn .6s cubic-bezier(.22,1,.36,1) both;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+    position: relative;
+  }
+  .card:hover { transform: scale(1.04) rotate(-.5deg); box-shadow: 6px 6px 20px rgba(0,0,0,.35); z-index: 5; }
+  .card:nth-child(4n+1) { background: var(--sticky-1); }
+  .card:nth-child(4n+2) { background: var(--sticky-2); }
+  .card:nth-child(4n+3) { background: var(--sticky-3); }
+  .card:nth-child(4n+4) { background: var(--sticky-4); }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 16px 16px 0 0;
+    border-color: rgba(0,0,0,.12) transparent transparent transparent;
+  }
+  .card-name  { font-size: 15px; font-weight: 700; padding-left: 12px; }
+  .card-row   { font-size: 14px; line-height: 1.5; }
+  .card-row .label {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em;
+    color: rgba(44,44,62,.55);
+    display: block; margin-bottom: 2px;
+  }
+  .card-time  { font-size: 11px; color: rgba(44,44,62,.45); text-align: right; margin-top: auto; }
+  @keyframes flyIn {
+    from { opacity: 0; transform: translate(60px,40px) rotate(4deg) scale(.85); }
+    to   { opacity: 1; transform: translate(0,0) rotate(0deg) scale(1); }
+  }
+  .empty {
+    width: 100%; text-align: center;
+    padding: 80px 20px; color: #9999BB;
+  }
+  .empty .emoji { font-size: 48px; display: block; margin-bottom: 16px; }
+  .empty p { font-size: 18px; }
+  .status-bar {
+    position: fixed; bottom: 16px; right: 24px;
+    font-size: 12px; color: #9999BB;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #10B981; animation: pulse 2s infinite;
+  }
+  .dot.offline { background: var(--error); animation: none; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.75); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-card {
+    width: min(560px, 90vw);
+    padding: 32px 28px; border-radius: 16px;
+    font-size: 20px; color: var(--sticky-text);
+    animation: flyIn .4s cubic-bezier(.22,1,.36,1);
+  }
+  .modal-card .card-name { font-size: 22px; }
+  .modal-card .card-row  { font-size: 19px; line-height: 1.6; }
+  .modal-card .card-row .label { font-size: 13px; }
+
+  /* ======================================================
+     PAGE: 管理页 (#admin)
+  ====================================================== */
+  #page-admin {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .login-box, .admin-panel {
+    max-width: 480px; width: 90%;
+    background: #FFF;
+    padding: 36px 32px;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08);
+  }
+  .login-box h1 { font-size: 22px; margin-bottom: 20px; }
+  .login-box input {
+    width: 100%; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 16px; margin-bottom: 16px;
+  }
+  .login-box input:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  .login-box .login-btn {
+    width: 100%; padding: 12px;
+    background: var(--primary); color: #FFF;
+    border: none; border-radius: 8px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .login-box .login-btn:hover { background: #1D4ED8; }
+  .login-box .err { color: var(--error); font-size: 13px; margin-bottom: 12px; }
+  .admin-panel { display: none; }
+  .admin-panel.show { display: block; }
+  .admin-panel h1 { font-size: 22px; margin-bottom: 8px; }
+  .admin-panel .meta { font-size: 14px; color: var(--text-soft); margin-bottom: 24px; }
+  .admin-panel .meta .count { font-weight: 700; color: var(--primary); }
+  .btn-group { display: flex; flex-direction: column; gap: 12px; }
+  .btn {
+    width: 100%; padding: 14px;
+    border: none; border-radius: 8px;
+    font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-export { background: var(--success); color: #FFF; }
+  .btn-export:hover { background: #059669; }
+  .btn-clear  { background: var(--error); color: #FFF; }
+  .btn-clear:hover  { background: #DC2626; }
+  .preview {
+    margin-top: 24px; padding: 20px;
+    background: #F9FAFB; border: 1px solid var(--border);
+    border-radius: 8px; max-height: 400px; overflow-y: auto;
+  }
+  .preview h3  { font-size: 16px; margin-bottom: 12px; color: var(--text-soft); }
+  .preview pre { font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 学生提交页 ==================== -->
+<div id="page-submit" class="page">
+  <header>
+    <h1>📝 课堂 PRD 收集</h1>
+    <p>北京 AI 营 · 12月12日 · 第一天</p>
+  </header>
+  <main>
+    <div class="intro">
+      <p>今天的任务：写出你网站的需求，用这个格式——</p>
+      <span class="format">"作为 __，我想要 __，以便 __"</span>
+    </div>
+    <form id="story-form">
+      <div class="field">
+        <label for="name">你的姓名 <span class="req">*</span></label>
+        <input type="text" id="name" placeholder="请输入你的姓名" autocomplete="off" maxlength="30">
+      </div>
+      <div class="field">
+        <label for="role">作为 <span class="req">*</span> <span class="hint">（角色/读者：网站给谁看？）</span></label>
+        <input type="text" id="role" placeholder="例如：夏校导师、招生官、面试官…" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="want">我想要 <span class="req">*</span> <span class="hint">（这个读者想看到什么？）</span></label>
+        <textarea id="want" placeholder="例如：看到我的完整项目过程，而不是只有结果" maxlength="200"></textarea>
+      </div>
+      <div class="field">
+        <label for="sothat">以便 <span class="req">*</span> <span class="hint">（他看到之后能干什么？）</span></label>
+        <textarea id="sothat" placeholder="例如：判断我的研究思维是否扎实" maxlength="200"></textarea>
+      </div>
+      <button type="submit" class="submit" id="submit-btn">提 交</button>
+    </form>
+  </main>
+</div>
+
+<!-- ==================== 大屏展示页 ==================== -->
+<div id="page-display" class="page">
+  <header>
+    <div class="header-left">
+      <h1>📌 今天的 User Stories</h1>
+      <p>北京 AI 营 · 12月12日 — 实时更新</p>
+    </div>
+    <span class="count-badge" id="count-badge">0 条</span>
+  </header>
+  <div class="wall" id="wall">
+    <div class="empty" id="empty-state">
+      <span class="emoji">💬</span>
+      <p>等待同学们提交需求…</p>
+    </div>
+  </div>
+  <div class="modal-overlay" id="modal" onclick="closeModal()">
+    <div class="modal-card" id="modal-card"></div>
+  </div>
+  <div class="status-bar">
+    <span class="dot" id="status-dot"></span>
+    <span id="status-text">连接中…</span>
+  </div>
+</div>
+
+<!-- ==================== 管理页 ==================== -->
+<div id="page-admin" class="page">
+  <div class="login-box" id="login-box">
+    <h1>🔐 管理页访问</h1>
+    <input type="password" id="pwd-input" placeholder="请输入 4 位密码" maxlength="4" autocomplete="off">
+    <div class="err" id="error-msg" style="display:none;"></div>
+    <button class="login-btn" onclick="checkPassword()">进入</button>
+  </div>
+  <div class="admin-panel" id="admin-panel">
+    <h1>⚙️ 管理面板</h1>
+    <p class="meta">共 <span class="count" id="total-count">0</span> 条记录</p>
+    <div class="btn-group">
+      <button class="btn btn-export" onclick="exportMarkdown()">📥 导出 Markdown</button>
+      <button class="btn btn-clear"  onclick="confirmClear()">🗑️ 清空所有数据</button>
+    </div>
+    <div class="preview" id="preview-box" style="display:none;">
+      <h3>预览（已复制到剪贴板）</h3>
+      <pre id="preview-text"></pre>
+    </div>
+  </div>
+</div>
+
+<!-- Toast（全局共用） -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/main.umd.min.js"></script>
+<script>
+// ============================================================
+//  配置区 — 部署前替换这两行（见 manual.md）
+// ============================================================
+const SUPABASE_URL  = 'https://YOUR-PROJECT.supabase.co';
+const SUPABASE_ANON = 'YOUR-ANON-KEY';
+const ADMIN_PWD     = '1212';
+const POLL_MS       = 3000;
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ============================================================
+//  路由：根据 hash 显示对应页面
+// ============================================================
+const PAGES = { '#submit': 'page-submit', '#display': 'page-display', '#admin': 'page-admin' };
+
+function route() {
+  const hash = location.hash || '#submit';
+  Object.entries(PAGES).forEach(([h, id]) => {
+    document.getElementById(id).classList.toggle('active', h === hash);
+  });
+  if (hash === '#display') startPolling();
+}
+window.addEventListener('hashchange', route);
+route();
+
+// ============================================================
+//  Toast（全局）
+// ============================================================
+let toastTimer;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================================================
+//  页面 1 — 学生提交
+// ============================================================
+const form      = document.getElementById('story-form');
+const submitBtn = document.getElementById('submit-btn');
+const flds      = ['name','role','want','sothat'].map(id => document.getElementById(id));
+flds.forEach(f => f.addEventListener('input', () => f.classList.remove('invalid')));
+
+function validate() {
+  let ok = true;
+  flds.forEach(f => { if (!f.value.trim()) { f.classList.add('invalid'); ok = false; } else { f.classList.remove('invalid'); } });
+  return ok;
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validate()) { showToast('请填写所有字段', 'error'); return; }
+  submitBtn.disabled = true;
+  submitBtn.textContent = '提交中…';
+  const payload = {
+    student_name: document.getElementById('name').value.trim(),
+    role:         document.getElementById('role').value.trim(),
+    want:         document.getElementById('want').value.trim(),
+    so_that:      document.getElementById('sothat').value.trim(),
+  };
+  try {
+    const { error } = await db.from('user_stories').insert([payload]);
+    if (error) throw error;
+    showToast('✅ 已提交！你的便签已出现在大屏上', 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('❌ 提交失败，请重试或告诉老师', 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = '提 交';
+  }
+});
+
+// ============================================================
+//  页面 2 — 大屏展示
+// ============================================================
+let knownIds = new Set();
+let pollingStarted = false;
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function createCard(row) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.id = row.id;
+  card.innerHTML = `
+    <div class="card-name">👤 ${esc(row.student_name)}</div>
+    <div class="card-row"><span class="label">作为</span>${esc(row.role)}</div>
+    <div class="card-row"><span class="label">我想要</span>${esc(row.want)}</div>
+    <div class="card-row"><span class="label">以便</span>${esc(row.so_that)}</div>
+    <div class="card-time">${fmtTime(row.created_at)}</div>`;
+  card.addEventListener('click', () => openModal(card, row));
+  return card;
+}
+
+async function poll() {
+  try {
+    const { data, error } = await db.from('user_stories').select('*').order('created_at', { ascending: true });
+    if (error) throw error;
+    setStatus(true);
+    const wall = document.getElementById('wall');
+    const empty = document.getElementById('empty-state');
+    data.filter(r => !knownIds.has(r.id)).forEach(row => {
+      if (empty.parentNode) empty.remove();
+      knownIds.add(row.id);
+      wall.appendChild(createCard(row));
+    });
+    document.getElementById('count-badge').textContent = knownIds.size + ' 条';
+  } catch (err) {
+    setStatus(false);
+  }
+}
+
+function setStatus(online) {
+  document.getElementById('status-dot').className  = 'dot' + (online ? '' : ' offline');
+  document.getElementById('status-text').textContent = online ? '实时更新中' : '连接失败，重试中…';
+}
+
+function startPolling() {
+  if (pollingStarted) return;
+  pollingStarted = true;
+  poll();
+  setInterval(poll, POLL_MS);
+}
+
+function openModal(cardEl, row) {
+  const bg = getComputedStyle(cardEl).backgroundColor;
+  const mc = document.getElementById('modal-card');
+  mc.style.background = bg;
+  mc.innerHTML = cardEl.innerHTML;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ============================================================
+//  页面 3 — 管理页
+// ============================================================
+let adminData = [];
+
+function checkPassword() {
+  const pwd = document.getElementById('pwd-input').value;
+  const err = document.getElementById('error-msg');
+  if (pwd === ADMIN_PWD) {
+    document.getElementById('login-box').style.display = 'none';
+    document.getElementById('admin-panel').classList.add('show');
+    loadAdminData();
+  } else {
+    err.textContent = '密码错误';
+    err.style.display = 'block';
+  }
+}
+document.getElementById('pwd-input').addEventListener('keypress', e => { if (e.key === 'Enter') checkPassword(); });
+
+async function loadAdminData() {
+  const { data, error } = await db.from('user_stories').select('*').order('created_at', { ascending: true });
+  if (!error) {
+    adminData = data;
+    document.getElementById('total-count').textContent = data.length;
+  }
+}
+
+async function exportMarkdown() {
+  if (!adminData.length) { showToast('没有数据可导出', 'error'); return; }
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  let md = `# 课堂 PRD 收集 — ${dateStr}\n\n> 共 ${adminData.length} 条 User Story\n\n---\n\n`;
+  adminData.forEach((row, i) => {
+    const t = new Date(row.created_at);
+    const ts = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+    md += `## ${i+1}. ${row.student_name}\n\n- **作为**：${row.role}\n- **我想要**：${row.want}\n- **以便**：${row.so_that}\n- **提交时间**：${ts}\n\n`;
+  });
+  md += `---\n\n导出时间：${now.toLocaleString('zh-CN')}\n`;
+  try {
+    await navigator.clipboard.writeText(md);
+    showToast('✅ 已复制到剪贴板', 'success');
+  } catch { showToast('复制失败，请手动选取', 'error'); }
+  document.getElementById('preview-text').textContent = md;
+  document.getElementById('preview-box').style.display = 'block';
+}
+
+function confirmClear() {
+  if (!confirm('⚠️ 确定要清空所有数据吗？\n\n此操作不可撤销！')) return;
+  if (prompt('请输入 DELETE 确认清空：') !== 'DELETE') { showToast('已取消', 'error'); return; }
+  clearAllData();
+}
+
+async function clearAllData() {
+  const { error } = await db.from('user_stories').delete().neq('id','00000000-0000-0000-0000-000000000000');
+  if (error) { showToast('❌ 清空失败', 'error'); return; }
+  adminData = [];
+  document.getElementById('total-count').textContent = '0';
+  document.getElementById('preview-box').style.display = 'none';
+  showToast('✅ 已清空所有数据', 'success');
+}
+</script>
+</body>
+</html>
