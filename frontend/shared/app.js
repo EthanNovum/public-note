@@ -71,12 +71,20 @@
     '      <h1 id="display-title"></h1>',
     '      <p id="display-subtitle"></p>',
     '    </div>',
-    '    <span class="count-badge" id="count-badge">0 条</span>',
+    '    <div class="display-actions">',
+    '      <button class="wall-toggle" id="wall-toggle" type="button" title="快捷键 H">🙈 隐藏便签</button>',
+    '      <span class="count-badge" id="count-badge">0 条</span>',
+    '    </div>',
     '  </header>',
     '  <div class="wall" id="wall">',
     '    <div class="empty" id="empty-state">',
     '      <span class="emoji">💬</span>',
     '      <p id="empty-text">等待同学们提交…</p>',
+    '    </div>',
+    '    <div class="wall-hidden" id="wall-hidden" style="display:none;">',
+    '      <span class="emoji">🙈</span>',
+    '      <p>便签已隐藏</p>',
+    '      <p class="wall-hidden-hint">点击右上角「👁️ 显示便签」恢复</p>',
     '    </div>',
     '  </div>',
     '  <div class="modal-overlay" id="modal">',
@@ -270,6 +278,7 @@
 
   let knownIds = new Set();
   let pollingStarted = false;
+  let wallHidden = false;
 
   function formatTime(ts) {
     const date = new Date(ts);
@@ -339,6 +348,12 @@
   });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') closeModal();
+    if ((event.key === 'h' || event.key === 'H') && location.hash === '#display') {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      wallHidden = !wallHidden;
+      updateWallVisibility();
+    }
   });
 
   function setStatus(online) {
@@ -348,10 +363,27 @@
 
   function updateEmptyState() {
     const empty = document.getElementById('empty-state');
+    const hidden = document.getElementById('wall-hidden');
     const count = document.querySelectorAll('#wall .card').length;
-    if (empty) empty.style.display = count ? 'none' : '';
+
+    if (hidden) hidden.style.display = wallHidden ? '' : 'none';
+    if (empty) empty.style.display = (!wallHidden && count === 0) ? '' : 'none';
     document.getElementById('count-badge').textContent = count + ' 条';
   }
+
+  function updateWallVisibility() {
+    const wall = document.getElementById('wall');
+    const toggle = document.getElementById('wall-toggle');
+    wall.classList.toggle('wall--hidden', wallHidden);
+    toggle.textContent = wallHidden ? '👁️ 显示便签' : '🙈 隐藏便签';
+    toggle.setAttribute('aria-pressed', String(wallHidden));
+    updateEmptyState();
+  }
+
+  document.getElementById('wall-toggle').addEventListener('click', function () {
+    wallHidden = !wallHidden;
+    updateWallVisibility();
+  });
 
   function renderRows(rows) {
     const wall = document.getElementById('wall');
