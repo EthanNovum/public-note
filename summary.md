@@ -62,7 +62,7 @@ Supabase
 |---|---|---|
 | 前端 | HTML5 | 页面结构 |
 | 前端 | CSS3 | 表单、便签墙、管理页样式 |
-| 前端 | 原生 JavaScript | 路由、表单校验、提交、轮询、导出、隐藏/显示 |
+| 前端 | 原生 JavaScript | 路由、表单校验、提交、轮询、导出、单张隐藏/显示 |
 | 前端 | supabase-js v2（UMD） | 浏览器里调用 Supabase REST API |
 | 前端 | Hash 路由 | `#submit` / `#display` / `#admin` 三个页面共用同一个 HTML |
 | 数据库 | Supabase Postgres | 存提交数据 |
@@ -267,7 +267,8 @@ https://github.com/EthanNovum/public-note
 | `223568f` | 修复 supabase-js CDN 地址；加 `.env.sample` |
 | `9d377af` | 修复直接打开 `#display` 卡在“连接中” |
 | `ad85caf` | 多表单结构：`/prd-1212/` + `/ideas/` + `form_submissions` |
-| `9fe492f` | 大屏隐藏/显示便签 |
+| `9fe492f` | 大屏隐藏/显示便签（首版为全局，后改为单张） |
+| `6d3d207` | 改为单张便签隐藏/显示（替代全局隐藏） |
 
 ### 2.6 多表单改造
 
@@ -306,22 +307,24 @@ frontend/
 5. **新表单**：`frontend/ideas/` + `frontend/shared/`。
 6. **配置外置**：Supabase URL/key 放到 `shared/supabase-config.js`；问题配置放到 `ideas/config.js`。
 7. **新表**：`form_submissions` + RLS + 索引。
-8. **隐藏/显示便签**：大屏右上角按钮 + 键盘 `H`。
+8. **单张便签隐藏/显示**：每张便签右上角按钮。
 9. **管理页导出**：先显示预览，再尝试复制剪贴板，避免剪贴板失败时没有反馈。
 
-### 2.8 隐藏/显示便签功能
+### 2.8 单张便签隐藏/显示功能
 
-位置：大屏页 `/ideas/#display` 右上角。
+位置：大屏页 `/ideas/#display` 的每张便签右上角。
 
-- **🙈 隐藏便签**：隐藏所有卡片，显示“便签已隐藏”；计数徽章保留。
-- **👁️ 显示便签**：恢复卡片。
-- 电脑上按 `H` 也能切换（输入框聚焦时不生效）。
+- **🙈 隐藏这张便签**：该便签变成一张灰色的「🙈 已隐藏」小卡片，其他便签不受影响。
+- **👁️ 显示这张便签**：在隐藏的小卡片上再点一次，恢复原来的内容。
+- 隐藏的便签仍然计入顶部「N 条」；刷新页面后默认全部显示。
+- 隐藏状态下点击卡片本身不会打开详情，避免意外露出内容。
 
 实现要点：
 
-- `wallHidden` 状态 + `wall--hidden` CSS 类。
-- 隐藏时轮询继续，新提交仍然写入数据库；恢复显示后新卡片出现。
-- 只影响大屏，不影响学生提交、管理页和数据。
+- `hiddenCardIds` 记录被隐藏的便签 id。
+- 每张卡片有 `.card-toggle` 按钮和 `.card-hidden-label`。
+- 隐藏时给卡片加 `.card--hidden` 类，CSS 隐藏内容并显示「已隐藏」小卡片。
+- 轮询继续，新提交仍然写入数据库；其他便签和数据库都不受影响。
 
 > 该功能已在代码中；如果线上还是旧版本，重新拖 `frontend` 到 Netlify **Deploys** 后生效。
 
@@ -332,7 +335,7 @@ frontend/
 | `frontend/index.html` | 根路径跳转页（保留 hash） |
 | `frontend/ideas/index.html` | 新表单壳：加载 CSS、SDK、config、app |
 | `frontend/ideas/config.js` | 新表单标题、问题、必填、placeholder、导出字段 |
-| `frontend/shared/app.js` | 通用表单/提交/大屏/管理/隐藏显示逻辑 |
+| `frontend/shared/app.js` | 通用表单/提交/大屏/管理/单张隐藏显示逻辑 |
 | `frontend/shared/styles.css` | 通用样式 |
 | `frontend/shared/supabase-config.js` | Supabase URL + publishable key |
 | `frontend/prd-1212/index.html` | 原表单（自包含，旧表 `user_stories`） |
@@ -875,7 +878,7 @@ window.FORM_CONFIG = {
    ```
 7. 渲染卡片、空状态、状态点、计数。
 8. 管理页：密码、加载数据、导出 Markdown、清空当前表单。
-9. 隐藏/显示便签：`wallHidden` + CSS 类。
+9. 单张便签隐藏/显示：`hiddenCardIds` + `.card--hidden` + `.card-toggle`。
 10. Hash 路由：`#submit` / `#display` / `#admin`。
 
 ### 4.6 原表单配置
@@ -953,7 +956,7 @@ cp -R ideas my-new-form
 - [ ] 提交成功有绿色 Toast
 - [ ] `/#display` 直接打开能显示“实时更新中”
 - [ ] 新提交 3 秒内出现
-- [ ] 隐藏/显示便签正常
+- [ ] 单张便签隐藏/显示正常
 - [ ] 管理页密码 `1234` 能进入
 - [ ] 导出 Markdown 字段完整
 - [ ] 清空只删当前表单
@@ -1267,7 +1270,7 @@ try {
 2. 打开 DevTools → Network，指出 `POST /rest/v1/form_submissions`，状态 `201`。
 3. 打开 Supabase Table Editor，展示同一条数据。
 4. 打开 `/ideas/#display`，展示 3 秒内出现卡片。
-5. 点“🙈 隐藏便签”，再点“👁️ 显示便签”。
+5. 点第一张便签右上角的 🙈，再点 👁️ 恢复。
 6. 打开 `/ideas/#admin`，输入密码，导出 Markdown。
 7. 打开 SQL Editor，展示 RLS 策略，解释 `to anon`。
 

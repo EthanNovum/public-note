@@ -71,20 +71,12 @@
     '      <h1 id="display-title"></h1>',
     '      <p id="display-subtitle"></p>',
     '    </div>',
-    '    <div class="display-actions">',
-    '      <button class="wall-toggle" id="wall-toggle" type="button" title="快捷键 H">🙈 隐藏便签</button>',
-    '      <span class="count-badge" id="count-badge">0 条</span>',
-    '    </div>',
+    '    <span class="count-badge" id="count-badge">0 条</span>',
     '  </header>',
     '  <div class="wall" id="wall">',
     '    <div class="empty" id="empty-state">',
     '      <span class="emoji">💬</span>',
     '      <p id="empty-text">等待同学们提交…</p>',
-    '    </div>',
-    '    <div class="wall-hidden" id="wall-hidden" style="display:none;">',
-    '      <span class="emoji">🙈</span>',
-    '      <p>便签已隐藏</p>',
-    '      <p class="wall-hidden-hint">点击右上角「👁️ 显示便签」恢复</p>',
     '    </div>',
     '  </div>',
     '  <div class="modal-overlay" id="modal">',
@@ -278,7 +270,7 @@
 
   let knownIds = new Set();
   let pollingStarted = false;
-  let wallHidden = false;
+  let hiddenCardIds = new Set();
 
   function formatTime(ts) {
     const date = new Date(ts);
@@ -324,7 +316,26 @@
     card.className = 'card';
     card.dataset.id = row.id;
     fillCard(card, row);
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'card-toggle';
+    toggle.setAttribute('aria-label', '隐藏这张便签');
+    toggle.addEventListener('click', function (event) {
+      event.stopPropagation();
+      setCardHidden(card, row.id, !card.classList.contains('card--hidden'));
+    });
+    card.appendChild(toggle);
+
+    const hiddenLabel = document.createElement('div');
+    hiddenLabel.className = 'card-hidden-label';
+    hiddenLabel.textContent = '🙈 已隐藏';
+    card.appendChild(hiddenLabel);
+
+    setCardHidden(card, row.id, hiddenCardIds.has(row.id));
+
     card.addEventListener('click', function () {
+      if (card.classList.contains('card--hidden')) return;
       openModal(card, row);
     });
     return card;
@@ -348,12 +359,6 @@
   });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') closeModal();
-    if ((event.key === 'h' || event.key === 'H') && location.hash === '#display') {
-      const tag = document.activeElement && document.activeElement.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      wallHidden = !wallHidden;
-      updateWallVisibility();
-    }
   });
 
   function setStatus(online) {
@@ -363,34 +368,34 @@
 
   function updateEmptyState() {
     const empty = document.getElementById('empty-state');
-    const hidden = document.getElementById('wall-hidden');
     const count = document.querySelectorAll('#wall .card').length;
-
-    if (hidden) hidden.style.display = wallHidden ? '' : 'none';
-    if (empty) empty.style.display = (!wallHidden && count === 0) ? '' : 'none';
+    if (empty) empty.style.display = count ? 'none' : '';
     document.getElementById('count-badge').textContent = count + ' 条';
   }
 
-  function updateWallVisibility() {
-    const wall = document.getElementById('wall');
-    const toggle = document.getElementById('wall-toggle');
-    wall.classList.toggle('wall--hidden', wallHidden);
-    toggle.textContent = wallHidden ? '👁️ 显示便签' : '🙈 隐藏便签';
-    toggle.setAttribute('aria-pressed', String(wallHidden));
-    updateEmptyState();
-  }
+  function setCardHidden(card, id, hidden) {
+    card.classList.toggle('card--hidden', hidden);
+    if (hidden) hiddenCardIds.add(id);
+    else hiddenCardIds.delete(id);
 
-  document.getElementById('wall-toggle').addEventListener('click', function () {
-    wallHidden = !wallHidden;
-    updateWallVisibility();
-  });
+    const toggle = card.querySelector('.card-toggle');
+    if (toggle) {
+      toggle.textContent = hidden ? '👁️' : '🙈';
+      toggle.title = hidden ? '显示这张便签' : '隐藏这张便签';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.setAttribute('aria-pressed', String(hidden));
+    }
+  }
 
   function renderRows(rows) {
     const wall = document.getElementById('wall');
     const currentIds = new Set(rows.map(function (row) { return row.id; }));
 
     wall.querySelectorAll('.card').forEach(function (card) {
-      if (!currentIds.has(card.dataset.id)) card.remove();
+      if (!currentIds.has(card.dataset.id)) {
+        hiddenCardIds.delete(card.dataset.id);
+        card.remove();
+      }
     });
 
     rows.forEach(function (row) {
