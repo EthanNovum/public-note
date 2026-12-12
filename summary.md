@@ -268,7 +268,7 @@ https://github.com/EthanNovum/public-note
 | `9d377af` | 修复直接打开 `#display` 卡在“连接中” |
 | `ad85caf` | 多表单结构：`/prd-1212/` + `/ideas/` + `form_submissions` |
 | `9fe492f` | 大屏隐藏/显示便签（首版为全局，后改为单张） |
-| `6d3d207` | 改为单张便签隐藏/显示（替代全局隐藏） |
+| `0cd16f1` | 改为单张便签隐藏/显示（替代全局隐藏） |
 
 ### 2.6 多表单改造
 
