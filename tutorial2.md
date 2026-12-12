@@ -320,7 +320,7 @@ SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_ANON=<anon 或 sb_publishable_ 开头的 key>
 ```
 
-> 这个项目没有 `.env` 文件，也没有构建步骤。上面只是帮你记录两个值，实际要写进 `frontend/index.html`。
+> 这个项目没有构建步骤，也不会自动读取 `.env`。`frontend/.env.sample` 只是配置记录模板，不要写 secret（它会随 `frontend/` 一起公开）；实际配置要写进 `frontend/index.html`。
 
 ---
 
@@ -868,8 +868,10 @@ alter table public.user_stories
 当前 `index.html` 从 jsDelivr 加载 supabase-js：
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/main.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 ```
+
+> **注意**：旧写法 `dist/main.umd.min.js` 在 supabase-js 2.120 中已经不存在，会返回 404，导致页面报 `supabase is not defined`。当前正确路径是 `dist/umd/supabase.js`；如果以后再次 404，打开 [jsDelivr 包页面](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/) 查看最新文件列表。
 
 如果教室网络访问不了 jsDelivr，页面会报 `supabase is not defined`，提交/展示全部失效。
 
@@ -879,7 +881,7 @@ alter table public.user_stories
 cd beijing_camp_1212/public-note-webapp/frontend
 
 mkdir -p vendor
-curl -L "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/main.umd.min.js" \
+curl -L "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" \
   -o vendor/supabase-js@2.js
 
 ls -lh vendor/supabase-js@2.js
@@ -902,7 +904,7 @@ ls -lh vendor/supabase-js@2.js
 > npm pack @supabase/supabase-js@2
 > tar -xzf supabase-supabase-js-*.tgz
 > mkdir -p frontend/vendor
-> cp package/dist/main.umd.min.js frontend/vendor/supabase-js@2.js
+> cp package/dist/umd/supabase.js frontend/vendor/supabase-js@2.js
 > ```
 
 ### 12.7 Supabase 免费版注意事项
@@ -939,10 +941,11 @@ ls -lh vendor/supabase-js@2.js
 
 处理：
 
-1. 打开 DevTools → Network，看 `main.umd.min.js` 是否红色失败。
-2. 换网络（4G/热点）再试。
-3. 按 [12.6](#126-国内网络与-cdn-依赖) 把 SDK 下载到 `frontend/vendor/`，改成本地引用。
-4. 确认 `<script>` 路径拼写正确，重新部署。
+1. 打开 DevTools → Network，看 `supabase.js` 是否红色失败。
+2. 确认 script 地址不是旧的 `dist/main.umd.min.js`（会 404），当前应为 `dist/umd/supabase.js`。
+3. 换网络（4G/热点）再试。
+4. 按 [12.6](#126-国内网络与-cdn-依赖) 把 SDK 下载到 `frontend/vendor/`，改成本地引用。
+5. 确认 `<script>` 路径拼写正确，重新部署。
 
 ### 13.2 提交失败，控制台报 `Invalid API key`
 
@@ -1193,7 +1196,7 @@ grep -n "service_role\|sb_secret_\|sk-" frontend/index.html || echo "clean"
 
 # ---------- 可选：本地化 supabase-js ----------
 mkdir -p frontend/vendor
-curl -L "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/main.umd.min.js" \
+curl -L "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" \
   -o frontend/vendor/supabase-js@2.js
 ```
 

@@ -368,14 +368,14 @@
 <!-- Toast（全局共用） -->
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/main.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 // ============================================================
-//  配置区 — 部署前替换这两行（见 manual.md）
+//  配置区 — 见 tutorial2.md 第 6 节
 // ============================================================
-const SUPABASE_URL  = 'https://YOUR-PROJECT.supabase.co';
-const SUPABASE_ANON = 'YOUR-ANON-KEY';
-const ADMIN_PWD     = '1212';
+const SUPABASE_URL  = 'https://gcfivxuvhlrrrnenmsms.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_jvKdK3FwAsPxDL3NMjq1Uw_k_2x6f8-';
+const ADMIN_PWD     = '1234';
 const POLL_MS       = 3000;
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
