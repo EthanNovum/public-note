@@ -332,8 +332,6 @@
     hiddenLabel.textContent = '🙈 已隐藏';
     card.appendChild(hiddenLabel);
 
-    setCardHidden(card, row.id, hiddenCardIds.has(row.id));
-
     card.addEventListener('click', function () {
       if (card.classList.contains('card--hidden')) return;
       openModal(card, row);
@@ -374,9 +372,22 @@
   }
 
   function setCardHidden(card, id, hidden) {
+    const wasHidden = card.classList.contains('card--hidden');
+
+    // 隐藏前记录当前尺寸，隐藏后保持不变；显示时再恢复自适应
+    if (hidden && !wasHidden && card.isConnected) {
+      card.style.width = card.offsetWidth + 'px';
+      card.style.height = card.offsetHeight + 'px';
+    }
+
     card.classList.toggle('card--hidden', hidden);
     if (hidden) hiddenCardIds.add(id);
     else hiddenCardIds.delete(id);
+
+    if (!hidden) {
+      card.style.width = '';
+      card.style.height = '';
+    }
 
     const toggle = card.querySelector('.card-toggle');
     if (toggle) {
@@ -401,7 +412,9 @@
     rows.forEach(function (row) {
       if (!knownIds.has(row.id)) {
         knownIds.add(row.id);
-        wall.appendChild(createCard(row));
+        const card = createCard(row);
+        wall.appendChild(card);
+        setCardHidden(card, row.id, hiddenCardIds.has(row.id));
       }
     });
 
